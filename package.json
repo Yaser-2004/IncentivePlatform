@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
-    "build": "next build",
+    "build": "prisma generate && next build",
+    "postinstall": "prisma generate",
     "start": "next start --hostname 127.0.0.1",
     "test": "node --test test/*.test.js",
     "typecheck": "tsc --noEmit",
