@@ -1,0 +1,201 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int     @id @default(autoincrement())
+  email     String  @unique
+  name      String
+  team      String
+  role      String
+  password  String
+
+  sessions       Session[]
+  activities     Activity[]
+  ledgerEntries  Ledger[]
+  targets        Target[]
+  badges         UserBadge[]
+  audits         Audit[]
+  payoutAudits   IncentivePayoutAudit[]
+
+  @@map("users")
+}
+
+model Session {
+  token   String @id
+  userId  Int    @map("user_id")
+  csrf    String
+  expires BigInt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("sessions")
+}
+
+model Rule {
+  kind  String @id
+  xp    Int
+  paise Int
+
+  activities Activity[]
+  targets    Target[]
+
+  @@map("rules")
+}
+
+model Activity {
+  id          Int    @id @default(autoincrement())
+  sourceId    String @unique @map("source_id")
+  userId      Int    @map("user_id")
+  kind        String
+  status      String
+  occurredAt  String @map("occurred_at")
+  description String
+
+  user          User          @relation(fields: [userId], references: [id])
+  rule          Rule          @relation(fields: [kind], references: [kind])
+  ledger        Ledger?
+  details       ActivityDetail?
+  audits        Audit[]
+
+  @@index([userId, occurredAt], map: "activities_user_date")
+  @@map("activities")
+}
+
+model Ledger {
+  activityId Int    @id @map("activity_id")
+  userId     Int    @map("user_id")
+  xp         Int
+  paise      Int
+  createdAt  String @map("created_at")
+
+  activity Activity @relation(fields: [activityId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+  payout   IncentivePayout?
+  payoutAudits IncentivePayoutAudit[]
+
+  @@map("ledger")
+}
+
+model Target {
+  userId Int    @map("user_id")
+  month  String
+  kind   String
+  amount Int
+
+  user User @relation(fields: [userId], references: [id])
+  rule Rule @relation(fields: [kind], references: [kind])
+
+  @@id([userId, month, kind])
+  @@map("targets")
+}
+
+model Level {
+  name  String @id
+  minXp Int    @unique @map("min_xp")
+
+  @@map("levels")
+}
+
+model Badge {
+  id          String @id
+  name        String
+  description String
+  kind        String
+  threshold   Int
+
+  users UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  userId     Int    @map("user_id")
+  badgeId    String @map("badge_id")
+  unlockedAt String @map("unlocked_at")
+
+  user  User  @relation(fields: [userId], references: [id])
+  badge Badge @relation(fields: [badgeId], references: [id])
+
+  @@id([userId, badgeId])
+  @@map("user_badges")
+}
+
+model Milestone {
+  id          Int    @id @default(autoincrement())
+  admissions  Int
+  bonusPaise  Int    @map("bonus_paise")
+  name        String
+
+  @@map("milestones")
+}
+
+model Audit {
+  id         Int     @id @default(autoincrement())
+  actorId    Int?    @map("actor_id")
+  activityId Int?    @map("activity_id")
+  action     String
+  createdAt  String  @map("created_at")
+
+  actor    User?     @relation(fields: [actorId], references: [id])
+  activity Activity? @relation(fields: [activityId], references: [id])
+
+  @@map("audit")
+}
+
+model University {
+  id           Int     @id @default(autoincrement())
+  name         String  @unique
+  programs     String  @default("")
+  bonusPaise   Int     @default(0) @map("bonus_paise")
+  active       Int     @default(1)
+  auditCriteria String @default("Verified admission and partner eligibility confirmation required.") @map("audit_criteria")
+
+  activityDetails ActivityDetail[]
+
+  @@map("universities")
+}
+
+model ActivityDetail {
+  activityId  Int     @id @map("activity_id")
+  studentName String? @map("student_name")
+  studentRef  String? @map("student_ref")
+  universityId Int?   @map("university_id")
+
+  activity  Activity   @relation(fields: [activityId], references: [id])
+  university University? @relation(fields: [universityId], references: [id])
+
+  @@index([universityId], map: "activity_details_university")
+  @@map("activity_details")
+}
+
+model IncentivePayout {
+  activityId Int     @id @map("activity_id")
+  status     String
+  reference  String
+  approvedAt String  @map("approved_at")
+  paidAt     String? @map("paid_at")
+
+  ledger Ledger @relation(fields: [activityId], references: [activityId])
+
+  @@map("incentive_payouts")
+}
+
+model IncentivePayoutAudit {
+  id         Int     @id @default(autoincrement())
+  activityId Int     @map("activity_id")
+  actorId    Int?    @map("actor_id")
+  action     String
+  note       String
+  createdAt  String  @map("created_at")
+
+  ledger Ledger @relation(fields: [activityId], references: [activityId])
+  actor  User?   @relation(fields: [actorId], references: [id])
+
+  @@map("incentive_payout_audit")
+}
