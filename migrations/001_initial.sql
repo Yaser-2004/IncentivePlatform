@@ -1,0 +1,13 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, team TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('counsellor','admin')), password TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), csrf TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS rules(kind TEXT PRIMARY KEY, xp INTEGER NOT NULL CHECK(xp>=0), paise INTEGER NOT NULL CHECK(paise>=0));
+CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY, source_id TEXT UNIQUE NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id), kind TEXT NOT NULL REFERENCES rules(kind), status TEXT NOT NULL CHECK(status IN ('pending','verified','rejected')), occurred_at TEXT NOT NULL, description TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS activities_user_date ON activities(user_id,occurred_at);
+CREATE TABLE IF NOT EXISTS ledger(activity_id INTEGER PRIMARY KEY REFERENCES activities(id), user_id INTEGER NOT NULL REFERENCES users(id), xp INTEGER NOT NULL, paise INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS targets(user_id INTEGER NOT NULL REFERENCES users(id), month TEXT NOT NULL, kind TEXT NOT NULL REFERENCES rules(kind), amount INTEGER NOT NULL CHECK(amount>0), PRIMARY KEY(user_id,month,kind));
+CREATE TABLE IF NOT EXISTS levels(name TEXT PRIMARY KEY, min_xp INTEGER UNIQUE NOT NULL);
+CREATE TABLE IF NOT EXISTS badges(id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL, kind TEXT NOT NULL, threshold INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS user_badges(user_id INTEGER NOT NULL REFERENCES users(id), badge_id TEXT NOT NULL REFERENCES badges(id), unlocked_at TEXT NOT NULL, PRIMARY KEY(user_id,badge_id));
+CREATE TABLE IF NOT EXISTS milestones(id INTEGER PRIMARY KEY, admissions INTEGER NOT NULL, bonus_paise INTEGER NOT NULL, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, actor_id INTEGER REFERENCES users(id), activity_id INTEGER REFERENCES activities(id), action TEXT NOT NULL, created_at TEXT NOT NULL);
